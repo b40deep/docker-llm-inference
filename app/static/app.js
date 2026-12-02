@@ -79,7 +79,7 @@ function renderQuestionAnswerCards(items) {
   pairs.forEach(({ question, answer }, index) => {
     const card = document.createElement("article");
     card.className = "card shadow-sm flex-shrink-0 d-flex flex-column h-100";
-    card.style.width = "min(28rem, 85vw)";
+    card.style.width = "min(22rem, 85vw)";
     if (index === pairs.length - 1) card.id = "latest-qa-card";
     card.innerHTML = `<header class="card-header bg-body text-success overflow-auto flex-shrink-0"><strong>Q</strong> ${renderMarkdown(question)}</header><footer class="card-footer bg-body text-primary flex-grow-1 overflow-auto"><strong>A</strong> ${answer ? renderMarkdown(answer) : '<span class="text-body-secondary">Waiting for response…</span>'}</footer>`;
     card.querySelectorAll("p").forEach((paragraph) => paragraph.classList.add("mb-0"));

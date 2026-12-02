@@ -86,3 +86,8 @@ Add a btn next to the prompt box.
 - side by side, with the btn taking small space. maybe 1/12 if on grid
 
 
+---
+
+
+review the code for mobile screens.
+list changes based on docs.
