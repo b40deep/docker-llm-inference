@@ -10,28 +10,30 @@
 </head>
 <body class="bg-body-tertiary vh-100 overflow-hidden" hidden>
   <main class="h-100 d-flex flex-column overflow-hidden px-2 px-md-3 py-2 py-md-3">
-    <!-- navbar: 1/20 -->
-    <header class="flex-shrink-0 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 border-bottom px-2 px-md-3 py-2" style="min-height:2.75rem;">
-      <div class="d-flex flex-wrap align-items-center gap-3">
-        <h1 class="h5 mb-0">chapatiGPT</h1>
-        <nav aria-label="Workspace views">
-          <div class="nav nav-tabs border-0" id="workspace-tabs" role="tablist">
+    <nav class="navbar navbar-expand-md flex-shrink-0 border-bottom py-1" aria-label="Workspace navigation">
+      <div class="container-fluid px-0">
+        <span class="navbar-brand h5 mb-0 py-0">chapatiGPT</span>
+        <button class="navbar-toggler border py-1 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#workspace-navbar" aria-controls="workspace-navbar" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="workspace-navbar">
+          <div class="nav nav-tabs border-0 me-auto" id="workspace-tabs" role="tablist">
             <button class="nav-link py-1" id="models-tab" data-bs-toggle="tab" data-bs-target="#models-panel" type="button" role="tab" aria-controls="models-panel" aria-selected="false">Models</button>
             <button class="nav-link active py-1" id="inference-tab" data-bs-toggle="tab" data-bs-target="#inference-panel" type="button" role="tab" aria-controls="inference-panel" aria-selected="true">UI Idea 1</button>
             <button class="nav-link py-1" id="alternate-tab" data-bs-toggle="tab" data-bs-target="#alternate-panel" type="button" role="tab" aria-controls="alternate-panel" aria-selected="false">UI Idea 2</button>
           </div>
-        </nav>
-      </div>
-      <div class="d-flex flex-wrap align-items-center gap-2">
-        <div class="form-check mb-0">
-          <input id="use-history" class="form-check-input" type="checkbox" checked>
-          <label class="form-check-label" for="use-history">Use past responses</label>
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-md-0">
+            <div class="form-check mb-0">
+              <input id="use-history" class="form-check-input" type="checkbox" checked>
+              <label class="form-check-label" for="use-history">Use past responses</label>
+            </div>
+            <span class="service-status badge text-bg-secondary rounded-pill">Checking…</span>
+            <span id="active-model-badge" class="badge text-bg-info rounded-pill">Loading…</span>
+            <button id="logout-button" class="btn btn-outline-secondary btn-sm" type="button">Log out</button>
+          </div>
         </div>
-        <span class="service-status badge text-bg-secondary rounded-pill">Checking…</span>
-        <span id="active-model-badge" class="badge text-bg-info rounded-pill">Loading…</span>
-        <button id="logout-button" class="btn btn-outline-secondary btn-sm" type="button">Log out</button>
       </div>
-    </header>
+    </nav>
 
     <div class="tab-content flex-grow-1 overflow-hidden" id="workspace-tab-content">
 
