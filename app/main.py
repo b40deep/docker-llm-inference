@@ -8,10 +8,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .auth import create_session, require_authenticated_request, verify_password
-from .config import Settings, get_settings
+from .config import Settings, get_active_model, get_settings, set_active_model
 from .llm_proxy import UpstreamInferenceError, infer
 
 STATIC_DIR = Path(__file__).parent / "static"
+
+AVAILABLE_MODELS = ["gpt-5.6-terra", "gpt-6-astra", "DeepSeek-V4-Pro", "gpt-5.5"]
 
 app = FastAPI(title="LLM Inference Proxy", docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -19,6 +21,10 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
+
+
+class ModelSelectRequest(BaseModel):
+    model: str = Field(min_length=1, max_length=256)
 
 
 class HistoryMessage(BaseModel):
@@ -29,6 +35,7 @@ class HistoryMessage(BaseModel):
 class InferenceRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=20_000)
     history: list[HistoryMessage] = Field(default_factory=list, max_length=20)
+    model: str = Field(default="", max_length=256)
 
 
 @app.exception_handler(HTTPException)
@@ -69,6 +76,29 @@ async def validate_session(_: object = Depends(require_authenticated_request)) -
     return {"authenticated": True}
 
 
+@app.get("/api/models")
+async def list_models(
+    _: object = Depends(require_authenticated_request),
+) -> dict:
+    """Return available models and the current active model."""
+    return {"models": AVAILABLE_MODELS, "active": get_active_model()}
+
+
+@app.post("/api/models/select")
+async def select_model(
+    payload: ModelSelectRequest,
+    _: object = Depends(require_authenticated_request),
+) -> dict:
+    """Set the active model for inference."""
+    if payload.model not in AVAILABLE_MODELS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Unknown model. Available: {', '.join(AVAILABLE_MODELS)}",
+        )
+    set_active_model(payload.model)
+    return {"active": payload.model}
+
+
 @app.post("/api/inference")
 async def inference(
     payload: InferenceRequest,
@@ -76,6 +106,8 @@ async def inference(
     settings: Settings = Depends(get_settings),
 ) -> dict:
     try:
+        if payload.model and payload.model in AVAILABLE_MODELS:
+            set_active_model(payload.model)
         history = [{"role": item.role, "content": item.content} for item in payload.history]
         return {"response": await infer(payload.prompt, settings, history)}
     except UpstreamInferenceError as error:

@@ -61,3 +61,19 @@ in the body section,
 - every time a prompt is sent, a card is created with its response. 
 - that latest card should always be in focus on first / subsequent page loads
 - whenever a new qna is added tot he scroll list, let it be the focus.
+
+
+---
+
+New tab which will be the first tab: Model selector:
+the layout to implement:
+
+- radio buttons for each model
+- i select a model and it loads that model in the backend llm calls so that when I return to the UI tabs, that model is being used.
+- add another identical badge next to `inference badge` that shows the model in use and updates as the model changes.
+
+Here are the models:
+- gpt-5.6-terra
+- gpt-6-astra
+- DeepSeek-V4-Pro
+- gpt-5.5

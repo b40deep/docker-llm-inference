@@ -4,6 +4,8 @@ from functools import lru_cache
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+ACTIVE_MODEL_OVERRIDE: str | None = None
+
 
 class Settings(BaseSettings):
     """Configuration loaded from the repository-root .env file."""
@@ -34,4 +36,17 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    if ACTIVE_MODEL_OVERRIDE:
+        settings.llm_model = ACTIVE_MODEL_OVERRIDE
+    return settings
+
+
+def set_active_model(model: str) -> None:
+    global ACTIVE_MODEL_OVERRIDE
+    ACTIVE_MODEL_OVERRIDE = model
+    get_settings.cache_clear()
+
+
+def get_active_model() -> str:
+    return ACTIVE_MODEL_OVERRIDE or get_settings().llm_model

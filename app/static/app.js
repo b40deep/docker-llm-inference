@@ -1,11 +1,18 @@
-const storageKeys = { session: "llmInference.session", responses: "llmInference.responses" };
+const storageKeys = {
+  session: "llmInference.session",
+  responses: "llmInference.responses",
+  activeModel: "llmInference.activeModel",
+};
 const legacyConversationKey = "llmInference.conversation";
+const AVAILABLE_MODELS = ["gpt-5.6-terra", "gpt-6-astra", "DeepSeek-V4-Pro", "gpt-5.5"];
 const $ = (selector) => document.querySelector(selector);
 
 function session() { return JSON.parse(localStorage.getItem(storageKeys.session) || "null"); }
 function saveSession(value) { localStorage.setItem(storageKeys.session, JSON.stringify(value)); }
 function responses() { return JSON.parse(localStorage.getItem(storageKeys.responses) || "[]"); }
 function saveResponses(items) { localStorage.setItem(storageKeys.responses, JSON.stringify(items)); }
+function activeModel() { return localStorage.getItem(storageKeys.activeModel) || AVAILABLE_MODELS[0]; }
+function saveActiveModel(model) { localStorage.setItem(storageKeys.activeModel, model); }
 function showError(selector, message = "") { const node = $(selector); node.textContent = message; node.hidden = !message; }
 
 function migrateResponseStorage() {
@@ -43,9 +50,6 @@ function renderResponses() {
   const root = $("#responses");
   if (root) {
     root.replaceChildren();
-    if (!items.length) {
-      const empty = document.createElement("p"); empty.className = "text-body-secondary mb-0"; empty.textContent = "Your previous results will appear here."; root.append(empty);
-    } else {
     items.forEach((item) => {
       const line = document.createElement("div"); line.className = `message ${item.role} ${item.role === "user" ? "text-success" : "text-primary"}`; line.innerHTML = renderMarkdown(item.content);
       line.querySelectorAll("p").forEach((paragraph) => paragraph.classList.add("mb-0"));
@@ -57,7 +61,6 @@ function renderResponses() {
       root.append(line);
     });
     root.scrollTop = root.scrollHeight;
-    }
   }
   renderQuestionAnswerCards(items);
 }
@@ -73,11 +76,6 @@ function renderQuestionAnswerCards(items) {
     pairs.push({ question: items[index].content, answer: items[index + 1]?.role === "assistant" ? items[index + 1].content : "" });
   }
 
-  if (!pairs.length) {
-    historyCards.innerHTML = '<p class="text-body-secondary mb-0">Your results will appear here.</p>';
-    return;
-  }
-
   pairs.forEach(({ question, answer }, index) => {
     const card = document.createElement("article");
     card.className = "card shadow-sm flex-shrink-0 d-flex flex-column h-100";
@@ -87,6 +85,8 @@ function renderQuestionAnswerCards(items) {
     card.querySelectorAll("p").forEach((paragraph) => paragraph.classList.add("mb-0"));
     historyCards.append(card);
   });
+
+  requestAnimationFrame(() => requestAnimationFrame(focusLatestQuestionAnswerCard));
 }
 
 function focusLatestQuestionAnswerCard() {
@@ -131,10 +131,12 @@ async function submitInference(event) {
   input.disabled = true;
   try {
     const history = $("#use-history").checked ? responses().slice(-20).map(({ role, content }) => ({ role, content })) : [];
-    const data = await api("/api/inference", { method: "POST", body: JSON.stringify({ prompt, history }) });
+    const data = await api("/api/inference", {
+      method: "POST",
+      body: JSON.stringify({ prompt, history, model: activeModel() }),
+    });
     const items = responses(); items.push({ role: "user", content: prompt, at: Date.now() }, { role: "assistant", content: data.response, at: Date.now() });
     saveResponses(items); input.value = ""; resizePrompt(input); renderResponses();
-    requestAnimationFrame(focusLatestQuestionAnswerCard);
   } catch (error) {
     if (error.message === "Authentication is required.") { localStorage.removeItem(storageKeys.session); location.replace("/"); }
     else showError(errorSelector, error.message);
@@ -157,15 +159,91 @@ migrateResponseStorage();
 $("#alternate-tab").addEventListener("shown.bs.tab", () => {
   renderResponses();
   resizePrompt($("#prompt-tab-2"));
-  requestAnimationFrame(focusLatestQuestionAnswerCard);
   $("#prompt-tab-2").focus();
 });
+$("#models-tab").addEventListener("shown.bs.tab", () => {
+  loadModels();
+});
+function updateActiveModelBadge() {
+  const model = activeModel();
+  const badge = $("#active-model-badge");
+  if (badge) badge.textContent = model;
+}
+
+async function loadModels() {
+  try {
+    const data = await api("/api/models");
+    const current = data.active || activeModel();
+    saveActiveModel(current);
+    updateActiveModelBadge();
+    renderModelSelector(data.models, current);
+  } catch {
+    updateActiveModelBadge();
+    renderModelSelector(AVAILABLE_MODELS, activeModel());
+  }
+}
+
+function renderModelSelector(models, current) {
+  const body = $("#model-selector-body");
+  if (!body) return;
+  body.replaceChildren();
+
+  const form = document.createElement("form");
+  form.id = "model-selector-form";
+
+  models.forEach((model) => {
+    const div = document.createElement("div");
+    div.className = "form-check mb-3";
+
+    const input = document.createElement("input");
+    input.className = "form-check-input";
+    input.type = "radio";
+    input.name = "model";
+    input.id = `model-${model.replace(/\s+/g, "-")}`;
+    input.value = model;
+    input.checked = model === current;
+
+    const label = document.createElement("label");
+    label.className = "form-check-label";
+    label.htmlFor = input.id;
+    label.textContent = model;
+
+    div.append(input, label);
+    form.append(div);
+  });
+
+  form.addEventListener("change", async (event) => {
+    if (event.target.name !== "model") return;
+    const model = event.target.value;
+    try {
+      await api("/api/models/select", { method: "POST", body: JSON.stringify({ model }) });
+      saveActiveModel(model);
+      updateActiveModelBadge();
+    } catch (error) {
+      showError("#model-error", error.message);
+      event.target.checked = false;
+      const currentInput = form.querySelector(`input[value="${activeModel()}"]`);
+      if (currentInput) currentInput.checked = true;
+    }
+  });
+
+  body.append(form);
+
+  const error = document.createElement("p");
+  error.id = "model-error";
+  error.className = "text-danger small mt-2 mb-0";
+  error.role = "alert";
+  error.hidden = true;
+  body.append(error);
+}
+
 async function initializeWorkspace() {
   if (!await requireSession()) return;
   document.body.hidden = false;
   [$("#prompt"), $("#prompt-tab-2")].forEach(resizePrompt);
   renderResponses();
   checkHealth();
+  loadModels();
   $("#prompt").focus();
 }
 
