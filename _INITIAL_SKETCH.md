@@ -77,3 +77,12 @@ Here are the models:
 - gpt-6-astra
 - DeepSeek-V4-Pro
 - gpt-5.5
+
+
+---
+
+Add a btn next to the prompt box.
+- the btn should have the 🔍 emoji only. no text. 
+- side by side, with the btn taking small space. maybe 1/12 if on grid
+
+

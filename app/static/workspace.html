@@ -60,8 +60,11 @@
           <!-- row 2/20 expanding to 10 max: prompt input -->
           <section class="card-footer bg-body flex-shrink-0" aria-label="Send a prompt" style="max-height:50%;">
             <form id="inference-form" class="h-100 d-flex flex-column">
-              <label class="visually-hidden" for="prompt">Prompt</label>
-              <textarea id="prompt" class="form-control flex-grow-1" name="prompt" rows="2" maxlength="20000" placeholder="Search a question or describe an inference task…" aria-label="Prompt. Press Control and Enter to send." required></textarea>
+              <div class="d-flex gap-2">
+                <label class="visually-hidden" for="prompt">Prompt</label>
+                <textarea id="prompt" class="form-control flex-grow-1" name="prompt" rows="2" maxlength="20000" placeholder="Search a question or describe an inference task…" aria-label="Prompt. Press Control and Enter to send." required></textarea>
+                <button id="submit-prompt" class="btn btn-outline-primary flex-shrink-0 d-flex align-items-center justify-content-center" type="submit" aria-label="Send prompt" style="width:3rem;">🔍</button>
+              </div>
               <p id="inference-error" class="text-danger small mt-2 mb-0" role="alert" hidden></p>
             </form>
           </section>
@@ -73,8 +76,11 @@
         <article class="h-100 card shadow-sm d-flex flex-column overflow-hidden">
           <div class="card-body d-flex flex-column gap-3 overflow-hidden pb-2">
             <form id="inference-form-tab-2" class="flex-shrink-0">
-              <label class="visually-hidden" for="prompt-tab-2">Prompt</label>
-              <textarea id="prompt-tab-2" class="form-control" name="prompt" rows="2" maxlength="20000" placeholder="Search a question or describe an inference task…" aria-label="Prompt. Press Control and Enter to send." required></textarea>
+              <div class="d-flex gap-2">
+                <label class="visually-hidden" for="prompt-tab-2">Prompt</label>
+                <textarea id="prompt-tab-2" class="form-control flex-grow-1" name="prompt" rows="2" maxlength="20000" placeholder="Search a question or describe an inference task…" aria-label="Prompt. Press Control and Enter to send." required></textarea>
+                <button class="btn btn-outline-primary flex-shrink-0 d-flex align-items-center justify-content-center" type="submit" aria-label="Send prompt" style="width:3rem;">🔍</button>
+              </div>
               <p id="inference-error-tab-2" class="text-danger small mt-2 mb-0" role="alert" hidden></p>
             </form>
             <div id="qa-history-cards" class="d-flex gap-3 flex-grow-1 overflow-x-auto overflow-y-hidden pb-1" aria-live="polite"></div>
