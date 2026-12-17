@@ -28,6 +28,30 @@ function renderMarkdown(markdown) {
   return DOMPurify.sanitize(parsed, { USE_PROFILES: { html: true } });
 }
 
+async function copyResponse(button, content) {
+  try {
+    await navigator.clipboard.writeText(content);
+    button.textContent = "Copied";
+  } catch {
+    button.textContent = "Copy failed";
+  }
+  window.setTimeout(() => { button.textContent = "Copy"; }, 1_500);
+}
+
+function createCopyButton(content) {
+  const button = document.createElement("button");
+  button.className = "badge theme-secondary badge-subtle rounded-pill ms-2 align-baseline";
+  button.type = "button";
+  button.textContent = "Copy";
+  button.addEventListener("click", () => copyResponse(button, content));
+  return button;
+}
+
+function appendInlineCopyButton(container, content) {
+  const target = container.querySelector("p:last-of-type") || container;
+  target.append(createCopyButton(content));
+}
+
 async function requireSession() {
   const active = session() && session().expiresAt > Math.floor(Date.now() / 1000);
   if (!active) {
@@ -60,6 +84,7 @@ function renderResponses() {
       line.innerHTML = item.pending ? searchingIndicator() : renderMarkdown(item.content);
       line.querySelectorAll("p").forEach((paragraph) => paragraph.classList.add("mb-0"));
       if (item.role === "assistant") {
+        if (!item.pending) appendInlineCopyButton(line, item.content);
         const divider = document.createElement("hr");
         divider.className = "my-2";
         line.append(divider);
@@ -97,6 +122,7 @@ function renderQuestionAnswerCards(items) {
       : answer ? renderMarkdown(answer.content) : '<span class="fg-2">Waiting for response?</span>';
     card.innerHTML = `<header class="card-header bg-body fg-success overflow-auto flex-shrink-0"><strong>Q</strong> ${renderMarkdown(question)}</header><footer class="card-footer bg-body fg-primary flex-grow-1 overflow-auto"><strong>A</strong> ${answerContent}</footer>`;
     card.querySelectorAll("p").forEach((paragraph) => paragraph.classList.add("mb-0"));
+    if (answer && !answer.pending) appendInlineCopyButton(card.querySelector("footer"), answer.content);
     historyCards.append(card);
   });
 
