@@ -1,4 +1,8 @@
-[latest updates at the bottom]
+LLM RULES:
+- execute only the latest updates at the bottom
+- updates are separated by `---` or similar pattern.
+- where review is required, do not edit or generate code changes. only review and await the next instruction.
+- if an llm is to edit this file, its edits should start with [llm] ...
 
 # for the pw page
 
@@ -91,3 +95,14 @@ Add a btn next to the prompt box.
 
 review the code for mobile screens.
 list changes based on docs.
+
+
+---
+
+
+New feature:
+- document upload. display plan for implementing. then ask for permission to execute/edit.
+- doc formats
+    - md, txt, json
+    - docx, xlsx, csv
+    - pdf

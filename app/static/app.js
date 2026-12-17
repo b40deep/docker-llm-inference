@@ -106,7 +106,8 @@ function resizePrompt(prompt = $("#prompt")) {
 
 async function api(path, options = {}) {
   const current = session();
-  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  const headers = { ...(options.headers || {}) };
+  if (!(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (current?.token) headers.Authorization = `Bearer ${current.token}`;
   const response = await fetch(path, { ...options, headers });
   const data = await response.json().catch(() => ({}));
@@ -120,6 +121,40 @@ async function checkHealth() {
   catch { statusNodes.forEach((node) => { node.textContent = "Service unavailable"; }); }
 }
 
+function selectedDocument(form) {
+  return form.querySelector('input[type="file"]').files[0] || null;
+}
+
+function documentSelection(form) {
+  return form.id === "inference-form" ? $("#document-selection") : $("#document-selection-tab-2");
+}
+
+function clearDocument(form) {
+  form.querySelector('input[type="file"]').value = "";
+  const selection = documentSelection(form);
+  selection.replaceChildren();
+  selection.hidden = true;
+}
+
+function renderDocumentSelection(form) {
+  const file = selectedDocument(form);
+  const selection = documentSelection(form);
+  selection.replaceChildren();
+  selection.hidden = !file;
+  if (!file) return;
+
+  const badge = document.createElement("span");
+  badge.className = "badge text-bg-secondary";
+  badge.textContent = file.name;
+  const remove = document.createElement("button");
+  remove.className = "btn-close btn-close-white ms-2";
+  remove.type = "button";
+  remove.ariaLabel = "Remove attached document";
+  remove.addEventListener("click", () => clearDocument(form));
+  badge.append(remove);
+  selection.append(badge);
+}
+
 async function submitInference(event) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -131,19 +166,28 @@ async function submitInference(event) {
   input.disabled = true;
   try {
     const history = $("#use-history").checked ? responses().slice(-20).map(({ role, content }) => ({ role, content })) : [];
-    const data = await api("/api/inference", {
-      method: "POST",
-      body: JSON.stringify({ prompt, history, model: activeModel() }),
-    });
+    const payload = new FormData();
+    payload.append("prompt", prompt);
+    payload.append("history", JSON.stringify(history));
+    payload.append("model", activeModel());
+    const document = selectedDocument(form);
+    if (document) payload.append("document", document);
+    const data = await api("/api/inference", { method: "POST", body: payload });
     const items = responses(); items.push({ role: "user", content: prompt, at: Date.now() }, { role: "assistant", content: data.response, at: Date.now() });
-    saveResponses(items); input.value = ""; resizePrompt(input); renderResponses();
+    saveResponses(items); input.value = ""; clearDocument(form); resizePrompt(input); renderResponses();
   } catch (error) {
     if (error.message === "Authentication is required.") { localStorage.removeItem(storageKeys.session); location.replace("/"); }
     else showError(errorSelector, error.message);
   } finally { input.disabled = false; input.focus(); }
 }
 
-[ $("#inference-form"), $("#inference-form-tab-2") ].forEach((form) => form.addEventListener("submit", submitInference));
+[ $("#inference-form"), $("#inference-form-tab-2") ].forEach((form) => {
+  form.addEventListener("submit", submitInference);
+  form.querySelector('input[type="file"]').addEventListener("change", () => renderDocumentSelection(form));
+});
+document.querySelectorAll("[data-document-picker]").forEach((button) => {
+  button.addEventListener("click", () => $(`#${button.dataset.documentPicker}`).click());
+});
 [ $("#prompt"), $("#prompt-tab-2") ].forEach((prompt) => {
   prompt.addEventListener("input", () => resizePrompt(prompt));
   prompt.addEventListener("keydown", (event) => {

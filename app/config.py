@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = Field(default=28_800, gt=0)
     request_timeout_seconds: float = Field(default=30, gt=0, le=120)
     upstream_max_retries: int = Field(default=2, ge=0, le=5)
+    max_upload_bytes: int = Field(default=5_242_880, gt=0, le=52_428_800)
+    max_document_characters: int = Field(default=100_000, gt=0, le=1_000_000)
 
     @property
     def upstream_configured(self) -> bool:

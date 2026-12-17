@@ -58,6 +58,7 @@ The application turns that base URL into `/openai/v1/chat/completions`, supplies
 - Prompt and response lines support GitHub-flavored Markdown. Marked parses Markdown and DOMPurify sanitizes the resulting HTML before it is displayed.
 - Send with **Ctrl+Enter**. The input starts at two lines and grows up to ten lines, then scrolls vertically.
 - **Log out** removes only the browser session and returns to `/`. **Clear** removes only the local response history.
+- Attach one document to an inference with the **📎** button. Supported formats are `.txt`, `.md`, `.csv`, `.json`, `.pdf`, `.docx`, and `.xlsx`; uploads are parsed in memory, included only in that inference request, and never stored on the server. The default limits are 5 MB per upload and 100,000 extracted characters; configure `MAX_UPLOAD_BYTES` and `MAX_DOCUMENT_CHARACTERS` server-side as needed.
 
 ## API
 
@@ -65,7 +66,7 @@ The application turns that base URL into `/openai/v1/chat/completions`, supplies
 | ------ | ----------------- | --------------------------------------------------------------- |
 | GET    | `/api/health`     | Reports `demo` or `configured` without revealing configuration. |
 | POST   | `/api/auth/login` | Validates `{ "password": "…" }`.                                |
-| POST   | `/api/inference`  | Authenticated inference for `{ "prompt": "…" }`.                |
+| POST   | `/api/inference`  | Authenticated multipart inference with `prompt`, `history`, `model`, and optional `document`. |
 
 All failures have `{ "error": { "code", "message", "details" } }` shape. Send `Authorization: Bearer <token>` for inference.
 

@@ -49,9 +49,15 @@ def _extract_response(payload: Any) -> str:
 
 
 def _build_upstream_request(
-    settings: Settings, prompt: str, history: list[dict[str, str]] | None = None
+    settings: Settings,
+    prompt: str,
+    history: list[dict[str, str]] | None = None,
+    document_context: tuple[str, str] | None = None,
 ) -> tuple[dict[str, str], dict[str, Any]]:
     """Build a non-streaming request for the configured provider without leaking secrets."""
+    if document_context:
+        filename, content = document_context
+        prompt = f"[Attached file: {filename}]\n\n{content}\n\n---\n\nUser prompt: {prompt}"
     payload: dict[str, Any] = {
         "messages": [*(history or []), {"role": "user", "content": prompt}],
         "stream": False,
@@ -78,12 +84,17 @@ def _upstream_url(settings: Settings) -> str:
     return endpoint
 
 
-async def infer(prompt: str, settings: Settings, history: list[dict[str, str]] | None = None) -> str:
+async def infer(
+    prompt: str,
+    settings: Settings,
+    history: list[dict[str, str]] | None = None,
+    document_context: tuple[str, str] | None = None,
+) -> str:
     """Call a supported non-streaming endpoint, or provide safe demo output."""
     if not settings.upstream_configured:
         return demo_response(prompt)
 
-    headers, payload = _build_upstream_request(settings, prompt, history)
+    headers, payload = _build_upstream_request(settings, prompt, history, document_context)
     try:
         # Reuse connections within the request's retry attempts. This avoids needless
         # reconnects while keeping this adapter independent of a particular provider SDK.

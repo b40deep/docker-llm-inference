@@ -70,5 +70,22 @@ def test_request_includes_prior_search_context_before_current_prompt():
     ]
 
 
+def test_request_includes_attached_document_before_current_prompt():
+    settings = Settings(app_password="test", llm_model="model")
+
+    _, payload = _build_upstream_request(
+        settings,
+        "Summarize this.",
+        document_context=("notes.txt", "A useful note."),
+    )
+
+    assert payload["messages"] == [
+        {
+            "role": "user",
+            "content": "[Attached file: notes.txt]\n\nA useful note.\n\n---\n\nUser prompt: Summarize this.",
+        }
+    ]
+
+
 def test_transient_statuses_include_common_retry_candidates():
     assert {408, 429, 500, 502, 503, 504} <= TRANSIENT_STATUS_CODES

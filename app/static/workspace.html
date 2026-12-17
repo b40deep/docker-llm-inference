@@ -65,8 +65,11 @@
               <div class="d-flex gap-2">
                 <label class="visually-hidden" for="prompt">Prompt</label>
                 <textarea id="prompt" class="form-control flex-grow-1" name="prompt" rows="2" maxlength="20000" placeholder="Search a question or describe an inference task…" aria-label="Prompt. Press Control and Enter to send." required></textarea>
+                <input id="document-input" class="visually-hidden" type="file" accept=".txt,.md,.csv,.json,.pdf,.docx,.xlsx">
+                <button class="btn btn-outline-secondary flex-shrink-0 d-flex align-items-center justify-content-center" type="button" data-document-picker="document-input" aria-label="Attach a document" style="width:3rem;">📎</button>
                 <button id="submit-prompt" class="btn btn-outline-primary flex-shrink-0 d-flex align-items-center justify-content-center" type="submit" aria-label="Send prompt" style="width:3rem;">🔍</button>
               </div>
+              <div id="document-selection" class="small mt-2" hidden></div>
               <p id="inference-error" class="text-danger small mt-2 mb-0" role="alert" hidden></p>
             </form>
           </section>
@@ -81,8 +84,11 @@
               <div class="d-flex gap-2">
                 <label class="visually-hidden" for="prompt-tab-2">Prompt</label>
                 <textarea id="prompt-tab-2" class="form-control flex-grow-1" name="prompt" rows="2" maxlength="20000" placeholder="Search a question or describe an inference task…" aria-label="Prompt. Press Control and Enter to send." required></textarea>
+                <input id="document-input-tab-2" class="visually-hidden" type="file" accept=".txt,.md,.csv,.json,.pdf,.docx,.xlsx">
+                <button class="btn btn-outline-secondary flex-shrink-0 d-flex align-items-center justify-content-center" type="button" data-document-picker="document-input-tab-2" aria-label="Attach a document" style="width:3rem;">📎</button>
                 <button class="btn btn-outline-primary flex-shrink-0 d-flex align-items-center justify-content-center" type="submit" aria-label="Send prompt" style="width:3rem;">🔍</button>
               </div>
+              <div id="document-selection-tab-2" class="small mt-2" hidden></div>
               <p id="inference-error-tab-2" class="text-danger small mt-2 mb-0" role="alert" hidden></p>
             </form>
             <div id="qa-history-cards" class="d-flex gap-3 flex-grow-1 overflow-x-auto overflow-y-hidden pb-1" aria-live="polite"></div>
