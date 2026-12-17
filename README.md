@@ -6,7 +6,7 @@
 
 # LLM Inference Proxy
 
-I made this to run on docker as a container. It's a Python 3.12 FastAPI application with a password-gated plain HTML/CSS/JavaScript inference workspace. It performs **non-streaming** LLM requests exclusively from the server. Browser storage is used only for local sign-in state and response history. The interface currently uses Bootstrap CSS from a CDN; the local custom stylesheet is temporarily disabled.
+I made this to run on docker as a container. It's a Python 3.12 FastAPI application with a password-gated plain HTML/CSS/JavaScript inference workspace. It performs **non-streaming** LLM requests exclusively from the server. Browser storage is used only for local sign-in state and response history. The interface uses Bootstrap 6 alpha CSS and JavaScript from a CDN; the local custom stylesheet is temporarily disabled.
 
 ## Security boundaries
 
@@ -49,10 +49,10 @@ The application turns that base URL into `/openai/v1/chat/completions`, supplies
 
 - `/` serves the sign-in page and `/workspace` serves the inference page as separate documents.
 - The sign-in page defaults focus to its password field, uses the `Tekamu password` / `Yingila` labels, and navigates to `/workspace` after a successful login.
-- Bootstrap CSS provides the current baseline styling: responsive containers, cards, forms, buttons, and status badges. The inactive project-specific rules remain in `app/static/styles.css` for later restoration or revision.
+- Bootstrap 6 alpha provides the current baseline styling: responsive containers, cards, forms, buttons, status badges, accessible spinners, and a mobile navigation drawer. The inactive project-specific rules remain in `app/static/styles.css` for later restoration or revision.
 - The workspace is fixed to the viewport: the page itself does not scroll, while the previous-results region scrolls independently.
 - The `chapatiGPT` header includes two tabs beside the app name. **UI Idea 2** places its focused prompt at the top of the inference card and renders oldest-to-newest Q&A result cards below it in a horizontally scrollable region; the newest card is brought into view when this tab opens. Both tabs use the same local history and inference behavior.
-- The inference status and log-out control share the compact header bar on desktop.
+- The inference status and log-out control share the compact header bar on desktop; mobile navigation uses Bootstrap 6's drawer.
 - A one-row previous-results header precedes a fixed-height results region; prompts use green Markdown content and responses use blue Markdown content.
 - **Use past responses** is enabled by default. It sends the latest 20 local prompt/response messages as context with the next inference request; clear the checkbox to send only the current prompt.
 - Prompt and response lines support GitHub-flavored Markdown. Marked parses Markdown and DOMPurify sanitizes the resulting HTML before it is displayed.

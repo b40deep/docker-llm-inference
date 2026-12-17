@@ -3,6 +3,7 @@ LLM RULES:
 - updates are separated by `---` or similar pattern.
 - where review is required, do not edit or generate code changes. only review and await the next instruction.
 - if an llm is to edit this file, its edits should start with [llm] ...
+- css framework is [BS6](/app/docs/bootstrap-llms-full.txt) strictly.
 
 # for the pw page
 
@@ -106,3 +107,12 @@ New feature:
     - md, txt, json
     - docx, xlsx, csv
     - pdf
+
+
+---
+
+
+- when the query is submitted
+    create a card for it immediately and add the query there with any uploaded docs in text form like [test.txt]
+    on the Answer / results display, show a BS6 spinner with the word `Searching...`
+    then when the response is returned, replace the above with the response.

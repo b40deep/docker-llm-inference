@@ -45,13 +45,19 @@ async function requireSession() {
   }
 }
 
+function searchingIndicator() {
+  return '<span class="d-inline-flex align-items-center gap-2 fg-2"><span class="spinner-border spinner-sm" role="status"><span class="visually-hidden">Searching...</span></span>Searching...</span>';
+}
+
 function renderResponses() {
   const items = responses();
   const root = $("#responses");
   if (root) {
     root.replaceChildren();
     items.forEach((item) => {
-      const line = document.createElement("div"); line.className = `message ${item.role} ${item.role === "user" ? "text-success" : "text-primary"}`; line.innerHTML = renderMarkdown(item.content);
+      const line = document.createElement("div");
+      line.className = `message ${item.role} ${item.role === "user" ? "fg-success" : "fg-primary"}`;
+      line.innerHTML = item.pending ? searchingIndicator() : renderMarkdown(item.content);
       line.querySelectorAll("p").forEach((paragraph) => paragraph.classList.add("mb-0"));
       if (item.role === "assistant") {
         const divider = document.createElement("hr");
@@ -73,7 +79,8 @@ function renderQuestionAnswerCards(items) {
   const pairs = [];
   for (let index = 0; index < items.length; index += 1) {
     if (items[index].role !== "user") continue;
-    pairs.push({ question: items[index].content, answer: items[index + 1]?.role === "assistant" ? items[index + 1].content : "" });
+    const answer = items[index + 1]?.role === "assistant" ? items[index + 1] : null;
+    pairs.push({ question: items[index].content, answer });
   }
 
   pairs.forEach(({ question, answer }, index) => {
@@ -81,7 +88,10 @@ function renderQuestionAnswerCards(items) {
     card.className = "card shadow-sm flex-shrink-0 d-flex flex-column h-100";
     card.style.width = "min(22rem, 85vw)";
     if (index === pairs.length - 1) card.id = "latest-qa-card";
-    card.innerHTML = `<header class="card-header bg-body text-success overflow-auto flex-shrink-0"><strong>Q</strong> ${renderMarkdown(question)}</header><footer class="card-footer bg-body text-primary flex-grow-1 overflow-auto"><strong>A</strong> ${answer ? renderMarkdown(answer) : '<span class="text-body-secondary">Waiting for response…</span>'}</footer>`;
+    const answerContent = answer?.pending
+      ? searchingIndicator()
+      : answer ? renderMarkdown(answer.content) : '<span class="fg-2">Waiting for response?</span>';
+    card.innerHTML = `<header class="card-header bg-body fg-success overflow-auto flex-shrink-0"><strong>Q</strong> ${renderMarkdown(question)}</header><footer class="card-footer bg-body fg-primary flex-grow-1 overflow-auto"><strong>A</strong> ${answerContent}</footer>`;
     card.querySelectorAll("p").forEach((paragraph) => paragraph.classList.add("mb-0"));
     historyCards.append(card);
   });
@@ -144,10 +154,10 @@ function renderDocumentSelection(form) {
   if (!file) return;
 
   const badge = document.createElement("span");
-  badge.className = "badge text-bg-secondary";
+  badge.className = "badge theme-secondary";
   badge.textContent = file.name;
   const remove = document.createElement("button");
-  remove.className = "btn-close btn-close-white ms-2";
+  remove.className = "btn-close ms-2";
   remove.type = "button";
   remove.ariaLabel = "Remove attached document";
   remove.addEventListener("click", () => clearDocument(form));
@@ -163,22 +173,50 @@ async function submitInference(event) {
   showError(errorSelector);
   const prompt = input.value.trim();
   if (!prompt) return;
+
+  const document = selectedDocument(form);
+  const displayPrompt = document ? `${prompt}
+
+[${document.name}]` : prompt;
+  const priorHistory = $("#use-history").checked
+    ? responses().filter((item) => !item.pending).slice(-20).map(({ role, content }) => ({ role, content }))
+    : [];
+  const items = responses();
+  const pendingAnswer = { role: "assistant", content: "", pending: true, at: Date.now() };
+  items.push({ role: "user", content: displayPrompt, at: Date.now() }, pendingAnswer);
+  saveResponses(items);
+  input.value = "";
+  clearDocument(form);
+  resizePrompt(input);
+  renderResponses();
   input.disabled = true;
+
   try {
-    const history = $("#use-history").checked ? responses().slice(-20).map(({ role, content }) => ({ role, content })) : [];
     const payload = new FormData();
     payload.append("prompt", prompt);
-    payload.append("history", JSON.stringify(history));
+    payload.append("history", JSON.stringify(priorHistory));
     payload.append("model", activeModel());
-    const document = selectedDocument(form);
     if (document) payload.append("document", document);
     const data = await api("/api/inference", { method: "POST", body: payload });
-    const items = responses(); items.push({ role: "user", content: prompt, at: Date.now() }, { role: "assistant", content: data.response, at: Date.now() });
-    saveResponses(items); input.value = ""; clearDocument(form); resizePrompt(input); renderResponses();
+    pendingAnswer.content = data.response;
+    delete pendingAnswer.pending;
+    saveResponses(items);
+    renderResponses();
   } catch (error) {
-    if (error.message === "Authentication is required.") { localStorage.removeItem(storageKeys.session); location.replace("/"); }
-    else showError(errorSelector, error.message);
-  } finally { input.disabled = false; input.focus(); }
+    if (error.message === "Authentication is required.") {
+      localStorage.removeItem(storageKeys.session);
+      location.replace("/");
+      return;
+    }
+    pendingAnswer.content = error.message;
+    delete pendingAnswer.pending;
+    saveResponses(items);
+    renderResponses();
+    showError(errorSelector, error.message);
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
 }
 
 [ $("#inference-form"), $("#inference-form-tab-2") ].forEach((form) => {
@@ -197,7 +235,12 @@ document.querySelectorAll("[data-document-picker]").forEach((button) => {
   });
 });
 
-$("#logout-button").addEventListener("click", () => { localStorage.removeItem(storageKeys.session); location.assign("/"); });
+function logout() {
+  localStorage.removeItem(storageKeys.session);
+  location.assign("/");
+}
+
+$("#logout-button").addEventListener("click", logout);
 migrateResponseStorage();
 [ $("#clear-history"), $("#clear-history-tab-2") ].forEach((button) => button.addEventListener("click", () => { localStorage.removeItem(storageKeys.responses); renderResponses(); }));
 $("#alternate-tab").addEventListener("shown.bs.tab", () => {
@@ -275,7 +318,7 @@ function renderModelSelector(models, current) {
 
   const error = document.createElement("p");
   error.id = "model-error";
-  error.className = "text-danger small mt-2 mb-0";
+  error.className = "fg-danger small mt-2 mb-0";
   error.role = "alert";
   error.hidden = true;
   body.append(error);
