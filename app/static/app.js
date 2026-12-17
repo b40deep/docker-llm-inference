@@ -85,9 +85,13 @@ function renderQuestionAnswerCards(items) {
 
   pairs.forEach(({ question, answer }, index) => {
     const card = document.createElement("article");
+    const isLatest = index === pairs.length - 1;
+    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
     card.className = "card shadow-sm flex-shrink-0 d-flex flex-column h-100";
-    card.style.width = "min(22rem, 85vw)";
-    if (index === pairs.length - 1) card.id = "latest-qa-card";
+    card.style.width = isDesktop
+      ? (isLatest ? "min(44rem, 60vw)" : "min(22rem, 30vw)")
+      : (isLatest ? "min(22rem, 85vw)" : "min(18rem, 70vw)");
+    if (isLatest) card.id = "latest-qa-card";
     const answerContent = answer?.pending
       ? searchingIndicator()
       : answer ? renderMarkdown(answer.content) : '<span class="fg-2">Waiting for response?</span>';

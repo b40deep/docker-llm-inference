@@ -116,3 +116,17 @@ New feature:
     create a card for it immediately and add the query there with any uploaded docs in text form like [test.txt]
     on the Answer / results display, show a BS6 spinner with the word `Searching...`
     then when the response is returned, replace the above with the response.
+
+
+---
+
+
+for idea 2
+3 cards fit into view with a little bit of another to show that a person can scroll to see the past.
+I want the latest card to take up twice that space, so it's 2 cards in view, with the little bit too.
+
+
+---
+
+
+
